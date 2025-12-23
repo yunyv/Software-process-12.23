@@ -120,26 +120,44 @@ export class StatsService {
 
   // 热门图书TOP10
   async getHotBooks(limit = 10) {
-    const records = await prisma.borrowRecord.groupBy({
-      by: ['bookCopyId'],
-      _count: { id: true },
-      orderBy: { _count: { id: 'desc' } },
-      take: limit,
+    // 先获取所有借阅记录，关联查询book信息
+    const records = await prisma.borrowRecord.findMany({
+      select: {
+        id: true,
+        bookCopy: {
+          select: {
+            book: {
+              select: {
+                id: true,
+                title: true,
+                author: true,
+                isbn: true,
+              },
+            },
+          },
+        },
+      },
     });
 
-    const bookCopyIds = records.map((r) => r.bookCopyId);
-    const bookCopies = await prisma.bookCopy.findMany({
-      where: { id: { in: bookCopyIds } },
-      include: { book: true },
+    // 按图书ID聚合借阅次数
+    const bookStats = {};
+    records.forEach((r) => {
+      const bookId = r.bookCopy?.book?.id;
+      if (bookId) {
+        bookStats[bookId] = {
+          bookId,
+          book: r.bookCopy.book,
+          borrowCount: (bookStats[bookId]?.borrowCount || 0) + 1,
+        };
+      }
     });
 
-    const bookCopyMap = Object.fromEntries(bookCopies.map((c) => [c.id, c]));
+    // 转换为数组并排序
+    const result = Object.values(bookStats)
+      .sort((a, b) => b.borrowCount - a.borrowCount)
+      .slice(0, limit);
 
-    return records.map((r) => ({
-      bookCopyId: r.bookCopyId,
-      book: bookCopyMap[r.bookCopyId]?.book,
-      borrowCount: r._count.id,
-    }));
+    return result;
   }
 
   // 读者借阅排行TOP10

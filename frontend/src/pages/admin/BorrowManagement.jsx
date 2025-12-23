@@ -1,26 +1,34 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Table, Card, Tag, Space, Button, Modal, Input, Select, message, Row, Col, Typography, Form,
+  Table, Card, Tag, Space, Button, Modal, Input, Select, message, Row, Col, Typography, Form, Tabs,
 } from 'antd';
-import { SwapOutlined, ReloadOutlined } from '@ant-design/icons';
+import { SwapOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons';
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { borrowsApi } from '../../api/borrows';
+import { statsApi } from '../../api/stats';
 import dayjs from 'dayjs';
 
 const { Option } = Select;
 const { Text } = Typography;
+
+const COLORS = ['#3b4b6b', '#4a7c59', '#d4a574', '#c45c5c', '#5c8dbf', '#7c6ca8', '#45b0aa', '#e8a87c'];
 
 export default function BorrowManagement() {
   const [records, setRecords] = useState({ records: [], total: 0 });
   const [loading, setLoading] = useState(true);
   const [borrowModal, setBorrowModal] = useState(false);
   const [returnModal, setReturnModal] = useState(false);
+  const [searchType, setSearchType] = useState('reader');
+  const [searchText, setSearchText] = useState('');
+  const [categoryData, setCategoryData] = useState([]);
+  const [hotBooks, setHotBooks] = useState([]);
   const [borrowForm] = Form.useForm();
   const [returnForm] = Form.useForm();
 
-  const fetchRecords = async (page = 1, pageSize = 10) => {
+  const fetchRecords = async (page = 1, pageSize = 10, params = {}) => {
     setLoading(true);
     try {
-      const res = await borrowsApi.list({ page, pageSize });
+      const res = await borrowsApi.list({ page, pageSize, ...params });
       setRecords(res.data.data);
     } catch (error) {
       message.error('获取借阅记录失败');
@@ -29,8 +37,32 @@ export default function BorrowManagement() {
     }
   };
 
+  const fetchStats = async () => {
+    try {
+      const [categoryRes, hotBooksRes] = await Promise.all([
+        statsApi.categoryStats(),
+        statsApi.hotBooks(10),
+      ]);
+      setCategoryData(categoryRes.data.data || []);
+      setHotBooks(hotBooksRes.data.data || []);
+    } catch (error) {
+      console.error('获取统计数据失败:', error);
+    }
+  };
+
+  const handleSearch = () => {
+    fetchRecords(1, 10, { search: searchText });
+  };
+
+  const handleReset = () => {
+    setSearchText('');
+    setSearchType('reader');
+    fetchRecords(1, 10, {});
+  };
+
   useEffect(() => {
     fetchRecords();
+    fetchStats();
   }, []);
 
   const handleBorrow = async (values) => {
@@ -150,6 +182,35 @@ export default function BorrowManagement() {
       </div>
 
       <Card>
+        <div className="search-bar" style={{ marginBottom: 16 }}>
+          <Row gutter={16} align="middle">
+            <Col>
+              <Select value={searchType} onChange={setSearchType} style={{ width: 120 }}>
+                <Option value="reader">按读者</Option>
+                <Option value="book">按图书</Option>
+              </Select>
+            </Col>
+            <Col>
+              <Input
+                placeholder={searchType === 'reader' ? "输入读者卡号或姓名" : "输入图书名称或条码"}
+                value={searchText}
+                onChange={(e) => setSearchText(e.target.value)}
+                onPressEnter={handleSearch}
+                style={{ width: 200 }}
+              />
+            </Col>
+            <Col>
+              <Button type="primary" icon={<SearchOutlined />} onClick={handleSearch}>
+                搜索
+              </Button>
+            </Col>
+            <Col>
+              <Button icon={<ReloadOutlined />} onClick={handleReset}>
+                重置
+              </Button>
+            </Col>
+          </Row>
+        </div>
         <Table
           dataSource={records.records}
           columns={columns}
@@ -162,6 +223,61 @@ export default function BorrowManagement() {
             onChange: fetchRecords,
             showTotal: (total) => `共 ${total} 条`,
           }}
+        />
+      </Card>
+
+      {/* 统计区域 */}
+      <Card style={{ marginTop: 16 }} title="借阅统计">
+        <Tabs
+          defaultActiveKey="category"
+          items={[
+            {
+              key: 'category',
+              label: '按类别统计',
+              children: (
+                <div style={{ height: 300 }}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={categoryData}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={60}
+                        outerRadius={100}
+                        paddingAngle={2}
+                        dataKey="value"
+                        label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                      >
+                        {categoryData.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                        ))}
+                      </Pie>
+                      <Tooltip />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+              ),
+            },
+            {
+              key: 'hotbooks',
+              label: '热门图书TOP10',
+              children: (
+                <Table
+                  dataSource={hotBooks}
+                  columns={[
+                    { title: '排名', key: 'rank', width: 60, render: (_, __, index) => index + 1 },
+                    { title: '书名', dataIndex: ['book', 'title'], key: 'title', ellipsis: true },
+                    { title: '作者', dataIndex: ['book', 'author'], key: 'author', width: 100 },
+                    { title: 'ISBN', dataIndex: ['book', 'isbn'], key: 'isbn', width: 140 },
+                    { title: '借阅次数', dataIndex: 'borrowCount', key: 'count', width: 100 },
+                  ]}
+                  rowKey={(record) => record.bookId}
+                  pagination={false}
+                  size="small"
+                />
+              ),
+            },
+          ]}
         />
       </Card>
 

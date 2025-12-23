@@ -9,6 +9,49 @@ const { RangePicker } = DatePicker;
 
 const COLORS = ['#3b4b6b', '#4a7c59', '#d4a574', '#c45c5c', '#5c8dbf'];
 
+const styles = {
+  statisticItem: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: 8,
+    minHeight: 100,
+  },
+  statisticMain: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+  },
+  statisticValue: {
+    fontSize: 32,
+    fontWeight: 600,
+    color: '#3b4b6b',
+    lineHeight: 1,
+  },
+  statisticLabel: {
+    marginTop: 8,
+    color: '#8c8c8c',
+    fontSize: 14,
+  },
+  statisticSub: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 4,
+    padding: '4px 12px',
+    background: '#f5f5f5',
+    borderRadius: 16,
+  },
+  statisticSubText: {
+    color: '#8c8c8c',
+    fontSize: 13,
+  },
+  statisticSubValue: {
+    fontSize: 16,
+    fontWeight: 500,
+    color: '#3b4b6b',
+  },
+};
+
 export default function Statistics() {
   const [overview, setOverview] = useState(null);
   const [categoryData, setCategoryData] = useState([]);
@@ -55,38 +98,50 @@ export default function Statistics() {
       <Row gutter={[16, 16]}>
         <Col xs={24} sm={12} lg={6}>
           <Card>
-            <Statistic
-              title="图书总数"
-              value={overview?.totalBooks || 0}
-              valueStyle={{ color: '#3b4b6b' }}
-            />
+            <div style={styles.statisticItem}>
+              <div style={styles.statisticMain}>
+                <span style={styles.statisticValue}>{overview?.totalBooks || 0}</span>
+                <span style={styles.statisticLabel}>图书总数</span>
+              </div>
+            </div>
           </Card>
         </Col>
         <Col xs={24} sm={12} lg={6}>
           <Card>
-            <Statistic
-              title="图书副本"
-              value={overview?.totalCopies || 0}
-              suffix={`可用 ${overview?.availableCopies || 0}`}
-            />
+            <div style={styles.statisticItem}>
+              <div style={styles.statisticMain}>
+                <span style={styles.statisticValue}>{overview?.totalCopies || 0}</span>
+                <span style={styles.statisticLabel}>图书副本</span>
+              </div>
+              <div style={styles.statisticSub}>
+                <span style={styles.statisticSubText}>可用</span>
+                <span style={styles.statisticSubValue}>{overview?.availableCopies || 0}</span>
+              </div>
+            </div>
           </Card>
         </Col>
         <Col xs={24} sm={12} lg={6}>
           <Card>
-            <Statistic
-              title="读者总数"
-              value={overview?.totalReaders || 0}
-              suffix={`活跃 ${overview?.activeReaders || 0}`}
-            />
+            <div style={styles.statisticItem}>
+              <div style={styles.statisticMain}>
+                <span style={styles.statisticValue}>{overview?.totalReaders || 0}</span>
+                <span style={styles.statisticLabel}>读者总数</span>
+              </div>
+              <div style={styles.statisticSub}>
+                <span style={styles.statisticSubText}>活跃</span>
+                <span style={styles.statisticSubValue}>{overview?.activeReaders || 0}</span>
+              </div>
+            </div>
           </Card>
         </Col>
         <Col xs={24} sm={12} lg={6}>
           <Card>
-            <Statistic
-              title="今日借阅"
-              value={overview?.totalBorrowsToday || 0}
-              valueStyle={{ color: '#4a7c59' }}
-            />
+            <div style={styles.statisticItem}>
+              <div style={styles.statisticMain}>
+                <span style={{ ...styles.statisticValue, color: '#4a7c59' }}>{overview?.totalBorrowsToday || 0}</span>
+                <span style={styles.statisticLabel}>今日借阅</span>
+              </div>
+            </div>
           </Card>
         </Col>
       </Row>

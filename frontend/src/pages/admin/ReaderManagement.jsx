@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Table, Button, Modal, Form, Input, Select, message, Space, Popconfirm, Card, Tag, Typography,
+  Table, Button, Modal, Form, Input, Select, message, Space, Popconfirm, Card, Tag, Typography, Row, Col,
 } from 'antd';
-import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
+import { PlusOutlined, EditOutlined, DeleteOutlined, SearchOutlined, ReloadOutlined } from '@ant-design/icons';
 import { readersApi } from '../../api/readers';
 
 const { Option } = Select;
@@ -13,13 +13,15 @@ export default function ReaderManagement() {
   const [loading, setLoading] = useState(true);
   const [modalVisible, setModalVisible] = useState(false);
   const [editingReader, setEditingReader] = useState(null);
+  const [searchType, setSearchType] = useState('name');
+  const [searchText, setSearchText] = useState('');
   const [form] = Form.useForm();
 
-  const fetchData = async (page = 1, pageSize = 10) => {
+  const fetchData = async (page = 1, pageSize = 10, search = '') => {
     setLoading(true);
     try {
       const [listRes, catRes] = await Promise.all([
-        readersApi.list({ page, pageSize }),
+        readersApi.list({ page, pageSize, search }),
         readersApi.getCategories(),
       ]);
       setReaders({
@@ -31,6 +33,16 @@ export default function ReaderManagement() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSearch = () => {
+    fetchData(1, 10, searchText);
+  };
+
+  const handleReset = () => {
+    setSearchText('');
+    setSearchType('name');
+    fetchData(1, 10, '');
   };
 
   useEffect(() => {
@@ -81,7 +93,7 @@ export default function ReaderManagement() {
   const columns = [
     { title: '卡号', dataIndex: 'cardNumber', key: 'cardNumber', width: 120 },
     { title: '姓名', dataIndex: 'name', key: 'name', width: 100 },
-    { title: '邮箱', dataIndex: 'email', key: 'email', ellipsis: true },
+    { title: '邮箱', dataIndex: 'email', key: 'email', width: 180, ellipsis: true },
     {
       title: '类别',
       dataIndex: ['category', 'name'],
@@ -134,6 +146,36 @@ export default function ReaderManagement() {
       </div>
 
       <Card>
+        <div className="search-bar" style={{ marginBottom: 16 }}>
+          <Row gutter={16} align="middle">
+            <Col>
+              <Select value={searchType} onChange={setSearchType} style={{ width: 120 }}>
+                <Option value="name">姓名</Option>
+                <Option value="cardNumber">卡号</Option>
+                <Option value="email">邮箱</Option>
+              </Select>
+            </Col>
+            <Col>
+              <Input
+                placeholder="请输入搜索内容"
+                value={searchText}
+                onChange={(e) => setSearchText(e.target.value)}
+                onPressEnter={handleSearch}
+                style={{ width: 200 }}
+              />
+            </Col>
+            <Col>
+              <Button type="primary" icon={<SearchOutlined />} onClick={handleSearch}>
+                搜索
+              </Button>
+            </Col>
+            <Col>
+              <Button icon={<ReloadOutlined />} onClick={handleReset}>
+                重置
+              </Button>
+            </Col>
+          </Row>
+        </div>
         <Table
           dataSource={readers.readers}
           columns={columns}

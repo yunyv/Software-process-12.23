@@ -1,31 +1,60 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Table, Button, Modal, Form, Input, Select, message, Space, Popconfirm, Card, InputNumber, Typography,
+  Table, Button, Modal, Form, Input, Select, message, Space, Popconfirm, Card, InputNumber, Typography, Row, Col,
 } from 'antd';
-import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
+import { PlusOutlined, EditOutlined, DeleteOutlined, SearchOutlined, ReloadOutlined } from '@ant-design/icons';
 import { booksApi } from '../../api/books';
 
 const { Option } = Select;
 const { Text } = Typography;
 const { TextArea } = Input;
 
+const CATEGORIES = [
+  { value: '计算机', label: '计算机' },
+  { value: '文学', label: '文学' },
+  { value: '历史', label: '历史' },
+  { value: '科学', label: '科学' },
+  { value: '艺术', label: '艺术' },
+];
+
 export default function BookManagement() {
   const [books, setBooks] = useState({ books: [], total: 0 });
   const [loading, setLoading] = useState(true);
   const [modalVisible, setModalVisible] = useState(false);
   const [editingBook, setEditingBook] = useState(null);
+  const [searchType, setSearchType] = useState('title');
+  const [searchText, setSearchText] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState(undefined);
   const [form] = Form.useForm();
 
-  const fetchBooks = async (page = 1, pageSize = 10) => {
+  const fetchBooks = async (page = 1, pageSize = 10, params = {}) => {
     setLoading(true);
     try {
-      const res = await booksApi.list({ page, pageSize });
+      const res = await booksApi.list({ page, pageSize, ...params });
       setBooks(res.data.data);
     } catch (error) {
       message.error('获取图书列表失败');
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSearch = () => {
+    const params = {};
+    if (searchType === 'category') {
+      params.category = categoryFilter;
+    } else {
+      params.search = searchText;
+      params.searchType = searchType;
+    }
+    fetchBooks(1, 10, params);
+  };
+
+  const handleReset = () => {
+    setSearchText('');
+    setSearchType('title');
+    setCategoryFilter(undefined);
+    fetchBooks(1, 10, {});
   };
 
   useEffect(() => {
@@ -120,6 +149,54 @@ export default function BookManagement() {
       </div>
 
       <Card>
+        <div className="search-bar" style={{ marginBottom: 16 }}>
+          <Row gutter={16} align="middle">
+            <Col>
+              <Select value={searchType} onChange={(val) => {
+                setSearchType(val);
+                setSearchText('');
+              }} style={{ width: 120 }}>
+                <Option value="isbn">书号</Option>
+                <Option value="title">书名</Option>
+                <Option value="author">作者</Option>
+                <Option value="category">类别</Option>
+              </Select>
+            </Col>
+            <Col>
+              {searchType === 'category' ? (
+                <Select
+                  placeholder="请选择类别"
+                  value={categoryFilter}
+                  onChange={setCategoryFilter}
+                  style={{ width: 150 }}
+                  allowClear
+                >
+                  {CATEGORIES.map((cat) => (
+                    <Option key={cat.value} value={cat.value}>{cat.label}</Option>
+                  ))}
+                </Select>
+              ) : (
+                <Input
+                  placeholder={searchType === 'isbn' ? "输入ISBN" : searchType === 'title' ? "输入书名" : "输入作者"}
+                  value={searchText}
+                  onChange={(e) => setSearchText(e.target.value)}
+                  onPressEnter={handleSearch}
+                  style={{ width: 200 }}
+                />
+              )}
+            </Col>
+            <Col>
+              <Button type="primary" icon={<SearchOutlined />} onClick={handleSearch}>
+                搜索
+              </Button>
+            </Col>
+            <Col>
+              <Button icon={<ReloadOutlined />} onClick={handleReset}>
+                重置
+              </Button>
+            </Col>
+          </Row>
+        </div>
         <Table
           dataSource={books.books}
           columns={columns}
