@@ -75,19 +75,21 @@ export default function BookManagement() {
 
   const columns = [
     { title: 'ISBN', dataIndex: 'isbn', key: 'isbn', width: 140 },
-    { title: '书名', dataIndex: 'title', key: 'title', ellipsis: true },
-    { title: '作者', dataIndex: 'author', key: 'author', width: 120 },
-    { title: '分类', dataIndex: 'category', key: 'category', width: 100 },
+    { title: '书名', dataIndex: 'title', key: 'title', width: 200, ellipsis: true },
+    { title: '作者', dataIndex: 'author', key: 'author', width: 100 },
+    { title: '出版社', dataIndex: 'publisher', key: 'publisher', width: 140 },
+    { title: '出版年份', dataIndex: 'publishYear', key: 'publishYear', width: 90 },
+    { title: '分类', dataIndex: 'category', key: 'category', width: 80 },
     {
       title: '副本数',
       key: 'copies',
-      width: 80,
+      width: 70,
       render: (_, record) => record.copies?.length || 0,
     },
     {
       title: '操作',
       key: 'action',
-      width: 150,
+      width: 100,
       render: (_, record) => (
         <Space>
           <Button type="link" size="small" icon={<EditOutlined />} onClick={() => handleEdit(record)}>
@@ -123,6 +125,7 @@ export default function BookManagement() {
           columns={columns}
           rowKey="id"
           loading={loading}
+          scroll={{ x: 900 }}
           pagination={{
             current: books.page,
             pageSize: books.pageSize,

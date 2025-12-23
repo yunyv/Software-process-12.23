@@ -45,7 +45,10 @@ export default function ReaderManagement() {
 
   const handleEdit = (record) => {
     setEditingReader(record);
-    form.setFieldsValue(record);
+    form.setFieldsValue({
+      ...record,
+      categoryId: record.category?.id,
+    });
     setModalVisible(true);
   };
 
