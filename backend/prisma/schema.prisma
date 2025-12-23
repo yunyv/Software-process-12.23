@@ -1,0 +1,133 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// 1. Books - 图书信息表（通用信息）
+model Book {
+  id          String      @id @default(uuid())
+  isbn        String      @unique
+  title       String
+  author      String
+  publisher   String
+  publishYear Int
+  category    String
+  description String?
+  coverUrl    String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  // 关联关系
+  copies      BookCopy[]
+}
+
+// 2. BookCopies - 单本图书表（实体副本）
+model BookCopy {
+  id          String     @id @default(uuid())
+  barcode     String     @unique
+  bookId      String
+  locationId  String?
+  status      String     @default("AVAILABLE") // AVAILABLE, BORROWED, LOST, MAINTENANCE
+  callNumber  String?    // 索书号
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  // 关联关系
+  book        Book       @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  location    Location?  @relation(fields: [locationId], references: [id])
+  borrowRecords BorrowRecord[]
+}
+
+// 3. ReaderCategories - 读者类别表
+model ReaderCategory {
+  id              String   @id @default(uuid())
+  name            String   @unique // 教师、学生、职工等
+  maxBorrowDays   Int      // 最大借阅天数
+  maxRenewTimes   Int      // 最大续借次数
+  maxBorrowCount  Int      // 同时可借数量
+  finePerDay      Float    @default(0.0) // 每天罚款金额
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // 关联关系
+  readers         Reader[]
+}
+
+// 4. Readers - 读者信息表
+model Reader {
+  id           String        @id @default(uuid())
+  cardNumber   String        @unique // 借阅卡号
+  name         String
+  email        String        @unique
+  phone        String?
+  idCard       String?       // 身份证号
+  gender       String?       // MALE, FEMALE, OTHER
+  address      String?
+  categoryId   String
+  status       String        @default("ACTIVE") // ACTIVE, SUSPENDED, CANCELLED
+  passwordHash String
+  avatarUrl    String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  // 关联关系
+  category     ReaderCategory @relation(fields: [categoryId], references: [id])
+  borrowRecords BorrowRecord[]
+}
+
+// 5. Locations - 存放位置表
+model Location {
+  id          String      @id @default(uuid())
+  name        String      @unique // 位置名称
+  code        String      @unique // 位置编码
+  description String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  // 关联关系
+  bookCopies  BookCopy[]
+}
+
+// 6. Admins - 管理员表
+model Admin {
+  id           String   @id @default(uuid())
+  username     String   @unique
+  email        String   @unique
+  passwordHash String
+  role         String   @default("ADMIN") // ADMIN, SUPER_ADMIN
+  name         String?
+  phone        String?
+  status       String   @default("ACTIVE")
+  lastLoginAt  DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+// 7. BorrowRecords - 借阅记录表（核心事务表）
+model BorrowRecord {
+  id               String   @id @default(uuid())
+  readerId         String
+  bookCopyId       String
+  borrowDate       DateTime @default(now())
+  dueDate          DateTime // 应还日期
+  returnDate       DateTime? // 实际归还日期
+  actualReturnDate DateTime?
+  renewCount       Int      @default(0)
+  status           String   @default("BORROWED") // BORROWED, RETURNED, OVERDUE, LOST
+  fineAmount       Float    @default(0.0)
+  finePaid         Boolean  @default(false)
+  notes            String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  // 关联关系
+  reader    Reader    @relation(fields: [readerId], references: [id])
+  bookCopy  BookCopy  @relation(fields: [bookCopyId], references: [id])
+}

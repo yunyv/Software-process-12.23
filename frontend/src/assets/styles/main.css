@@ -1,0 +1,171 @@
+/* 全局样式 - 日式设计风格 */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Noto Sans JP', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  background-color: #f5f4f1;
+  color: #2c2c2c;
+  line-height: 1.7;
+}
+
+/* 加载状态 */
+.loading-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+}
+
+/* 登录页面 */
+.login-container {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: linear-gradient(135deg, #faf9f7 0%, #e8ecf3 100%);
+}
+
+.login-card {
+  width: 100%;
+  max-width: 400px;
+  padding: 40px;
+  background: #ffffff;
+  border-radius: 8px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+}
+
+.login-title {
+  text-align: center;
+  margin-bottom: 32px;
+  color: #3b4b6b;
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: 2px;
+}
+
+.login-subtitle {
+  text-align: center;
+  color: #999999;
+  margin-bottom: 24px;
+  font-size: 14px;
+}
+
+/* 统计卡片 */
+.stat-card {
+  background: #ffffff;
+  border-radius: 8px;
+  padding: 24px;
+  text-align: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  transition: transform 0.2s ease;
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+}
+
+.stat-value {
+  font-size: 36px;
+  font-weight: 600;
+  color: #3b4b6b;
+  line-height: 1.2;
+}
+
+.stat-label {
+  margin-top: 8px;
+  color: #6b6b6b;
+  font-size: 14px;
+}
+
+/* 表格样式优化 */
+.ant-table {
+  background: #ffffff;
+  border-radius: 8px;
+}
+
+.ant-table-thead > tr > th {
+  background: #faf9f7 !important;
+  font-weight: 500;
+}
+
+/* 页面标题 */
+.page-header {
+  margin-bottom: 24px;
+}
+
+.page-title {
+  font-size: 20px;
+  font-weight: 500;
+  color: #2c2c2c;
+  margin-bottom: 8px;
+}
+
+.page-description {
+  color: #999999;
+  font-size: 14px;
+}
+
+/* 操作按钮区域 */
+.action-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+/* 状态标签 */
+.status-tag {
+  padding: 4px 12px;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.status-available {
+  background: #e8f5e9;
+  color: #2e7d32;
+}
+
+.status-borrowed {
+  background: #fff3e0;
+  color: #e65100;
+}
+
+.status-overdue {
+  background: #ffebee;
+  color: #c62828;
+}
+
+/* 响应式调整 */
+@media (max-width: 768px) {
+  .login-card {
+    padding: 24px;
+    margin: 16px;
+  }
+
+  .action-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* 动画 */
+.fade-in {
+  animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
