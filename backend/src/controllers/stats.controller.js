@@ -53,4 +53,18 @@ export const statsController = {
       next(error);
     }
   },
+
+  // 按图书统计
+  async bookStats(req, res, next) {
+    try {
+      const { bookId } = req.params;
+      const data = await statsService.getBookStats(bookId);
+      if (!data) {
+        return res.status(404).json({ success: false, message: '图书不存在' });
+      }
+      res.json({ success: true, data });
+    } catch (error) {
+      next(error);
+    }
+  },
 };

@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Table, Card, Tag, Space, Button, Modal, Input, Select, message, Row, Col, Typography, Form, Tabs,
+  Table, Card, Tag, Space, Button, Modal, Input, Select, message, Row, Col, Typography, Form, Tabs, Divider,
 } from 'antd';
-import { SwapOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons';
+import { SwapOutlined, ReloadOutlined, SearchOutlined, DollarOutlined } from '@ant-design/icons';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { borrowsApi } from '../../api/borrows';
 import { statsApi } from '../../api/stats';
@@ -18,6 +18,8 @@ export default function BorrowManagement() {
   const [loading, setLoading] = useState(true);
   const [borrowModal, setBorrowModal] = useState(false);
   const [returnModal, setReturnModal] = useState(false);
+  const [payModalVisible, setPayModalVisible] = useState(false);
+  const [payingRecord, setPayingRecord] = useState(null);
   const [searchType, setSearchType] = useState('reader');
   const [searchText, setSearchText] = useState('');
   const [categoryData, setCategoryData] = useState([]);
@@ -51,7 +53,15 @@ export default function BorrowManagement() {
   };
 
   const handleSearch = () => {
-    fetchRecords(1, 10, { search: searchText });
+    const params = {};
+    if (searchType === 'reader') {
+      params.readerCardOrName = searchText;
+    } else if (searchType === 'book') {
+      params.bookTitle = searchText;
+    } else if (searchType === 'barcode') {
+      params.bookCopyBarcode = searchText;
+    }
+    fetchRecords(1, 10, params);
   };
 
   const handleReset = () => {
@@ -86,6 +96,24 @@ export default function BorrowManagement() {
       fetchRecords();
     } catch (error) {
       message.error(error.response?.data?.message || '还书失败');
+    }
+  };
+
+  const handlePayFine = (record) => {
+    setPayingRecord(record);
+    setPayModalVisible(true);
+  };
+
+  const confirmPayFine = async () => {
+    if (!payingRecord) return;
+    try {
+      await borrowsApi.payFine(payingRecord.id);
+      message.success('罚款缴纳成功');
+      setPayModalVisible(false);
+      setPayingRecord(null);
+      fetchRecords();
+    } catch (error) {
+      message.error(error.response?.data?.message || '罚款缴纳失败');
     }
   };
 
@@ -157,8 +185,44 @@ export default function BorrowManagement() {
       title: '罚款',
       dataIndex: 'fineAmount',
       key: 'fineAmount',
-      width: 80,
-      render: (amount) => (amount > 0 ? `¥${amount.toFixed(2)}` : '-'),
+      width: 90,
+      render: (amount, record) => {
+        const hasUnpaidFine = amount > 0 && !record.finePaid;
+        return (
+          <Space>
+            <span>{amount > 0 ? `¥${amount.toFixed(2)}` : '-'}</span>
+            {hasUnpaidFine && (
+              <Button
+                type="link"
+                size="small"
+                danger
+                icon={<DollarOutlined />}
+                onClick={() => handlePayFine(record)}
+              />
+            )}
+          </Space>
+        );
+      },
+    },
+    {
+      title: '操作',
+      key: 'action',
+      width: 60,
+      render: (_, record) => {
+        const hasUnpaidFine = record.fineAmount > 0 && !record.finePaid;
+        if (hasUnpaidFine) {
+          return (
+            <Button
+              type="link"
+              size="small"
+              danger
+              icon={<DollarOutlined />}
+              onClick={() => handlePayFine(record)}
+            />
+          );
+        }
+        return null;
+      },
     },
   ];
 
@@ -188,6 +252,7 @@ export default function BorrowManagement() {
               <Select value={searchType} onChange={setSearchType} style={{ width: 120 }}>
                 <Option value="reader">按读者</Option>
                 <Option value="book">按图书</Option>
+                <Option value="barcode">按条码</Option>
               </Select>
             </Col>
             <Col>
@@ -322,6 +387,30 @@ export default function BorrowManagement() {
             </Space>
           </Form.Item>
         </Form>
+      </Modal>
+
+      {/* 缴费确认弹窗 */}
+      <Modal
+        title="缴纳罚款"
+        open={payModalVisible}
+        onCancel={() => {
+          setPayModalVisible(false);
+          setPayingRecord(null);
+        }}
+        onOk={confirmPayFine}
+        okText="确认缴纳"
+        cancelText="取消"
+      >
+        {payingRecord && (
+          <div>
+            <p>您确定要缴纳以下罚款吗？</p>
+            <Card size="small" style={{ background: '#f5f5f5' }}>
+              <p><strong>读者：</strong>{payingRecord.reader?.name} ({payingRecord.reader?.cardNumber})</p>
+              <p><strong>图书：</strong>{payingRecord.bookCopy?.book?.title}</p>
+              <p><strong>罚款金额：</strong>¥{payingRecord.fineAmount.toFixed(2)}</p>
+            </Card>
+          </div>
+        )}
       </Modal>
     </div>
   );

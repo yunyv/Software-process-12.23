@@ -14,6 +14,7 @@ export class ReadersService {
         { name: { contains: search } },
         { cardNumber: { contains: search } },
         { email: { contains: search } },
+        { idCard: { contains: search } },
       ];
     }
 

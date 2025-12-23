@@ -69,13 +69,16 @@ export const borrowController = {
   // 获取借阅记录列表
   async list(req, res, next) {
     try {
-      const { page, pageSize, status, readerId, bookCopyId } = req.query;
+      const { page, pageSize, status, readerId, bookCopyId, readerCardOrName, bookTitle, bookCopyBarcode } = req.query;
       const result = await borrowService.getBorrowRecords({
         page: parseInt(page) || 1,
         pageSize: parseInt(pageSize) || 10,
         status,
         readerId,
         bookCopyId,
+        readerCardOrName,
+        bookTitle,
+        bookCopyBarcode,
       });
       res.json({ success: true, data: result });
     } catch (error) {

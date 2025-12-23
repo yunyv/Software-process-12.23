@@ -11,6 +11,8 @@ export const statsApi = {
   hotBooks: (limit) => api.get('/stats/hot-books', { params: { limit } }),
   // 活跃读者
   topReaders: (limit) => api.get('/stats/top-readers', { params: { limit } }),
+  // 按图书统计
+  bookStats: (bookId) => api.get(`/stats/book/${bookId}`),
 };
 
 export default statsApi;

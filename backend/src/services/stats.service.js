@@ -181,6 +181,68 @@ export class StatsService {
       borrowCount: r._count.id,
     }));
   }
+
+  // 按图书统计借阅量
+  async getBookStats(bookId) {
+    // 获取图书信息
+    const book = await prisma.book.findUnique({
+      where: { id: bookId },
+      include: {
+        copies: { select: { id: true, barcode: true, status: true } },
+      },
+    });
+
+    if (!book) {
+      return null;
+    }
+
+    // 获取所有借阅记录
+    const records = await prisma.borrowRecord.findMany({
+      where: {
+        bookCopyId: { in: book.copies.map((c) => c.id) },
+      },
+      include: {
+        reader: { select: { id: true, name: true, cardNumber: true } },
+        bookCopy: { select: { id: true, barcode: true } },
+      },
+      orderBy: { borrowDate: 'desc' },
+    });
+
+    // 统计信息
+    const totalBorrows = records.length;
+    const currentBorrowed = records.filter((r) => r.status === 'BORROWED').length;
+    const returned = records.filter((r) => r.status === 'RETURNED').length;
+
+    // 按日期分组统计
+    const dateStats = {};
+    records.forEach((r) => {
+      const date = r.borrowDate.toISOString().split('T')[0];
+      dateStats[date] = (dateStats[date] || 0) + 1;
+    });
+
+    const sortedDateStats = Object.entries(dateStats)
+      .sort(([a], [b]) => new Date(b) - new Date(a))
+      .slice(0, 30)
+      .map(([date, count]) => ({ date, count }))
+      .reverse();
+
+    return {
+      book: {
+        id: book.id,
+        title: book.title,
+        author: book.author,
+        isbn: book.isbn,
+        category: book.category,
+      },
+      totalBorrows,
+      currentBorrowed,
+      returned,
+      copies: book.copies.length,
+      availableCopies: book.copies.filter((c) => c.status === 'AVAILABLE').length,
+      recentBorrows: records.slice(0, 10),
+      dateStats: sortedDateStats,
+    };
+  }
 }
 
 export const statsService = new StatsService();

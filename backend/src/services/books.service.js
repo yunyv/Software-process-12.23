@@ -9,11 +9,24 @@ export class BooksService {
     const where = {};
 
     if (search) {
-      where.OR = [
-        { title: { contains: search } },
-        { author: { contains: search } },
-        { isbn: { contains: search } },
-      ];
+      // 检测是否为 ISBN 格式（纯数字或带-的数字）
+      const cleanSearch = search.replace(/-/g, '');
+      const isIsbnFormat = /^\d{10,13}$/.test(cleanSearch);
+
+      if (isIsbnFormat) {
+        // ISBN 格式：尝试精确匹配
+        where.OR = [
+          { isbn: search }, // 原始格式
+          { isbn: { contains: cleanSearch } }, // 纯数字格式
+        ];
+      } else {
+        // 普通搜索：模糊匹配书名、作者、ISBN
+        where.OR = [
+          { title: { contains: search } },
+          { author: { contains: search } },
+          { isbn: { contains: search } },
+        ];
+      }
     }
 
     if (category) {

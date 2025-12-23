@@ -153,6 +153,7 @@ export default function ReaderManagement() {
                 <Option value="name">姓名</Option>
                 <Option value="cardNumber">卡号</Option>
                 <Option value="email">邮箱</Option>
+                <Option value="identityCard">身份证号</Option>
               </Select>
             </Col>
             <Col>
@@ -225,6 +226,9 @@ export default function ReaderManagement() {
           </Form.Item>
           <Form.Item name="phone" label="电话">
             <Input placeholder="请输入联系电话" />
+          </Form.Item>
+          <Form.Item name="idCard" label="身份证号">
+            <Input placeholder="请输入身份证号" />
           </Form.Item>
           <Form.Item name="status" label="状态" rules={[{ required: true }]}>
             <Select>

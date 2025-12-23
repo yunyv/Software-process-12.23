@@ -14,5 +14,6 @@ router.get('/category', statsController.categoryStats);
 router.get('/date', statsController.dateStats);
 router.get('/hot-books', statsController.hotBooks);
 router.get('/top-readers', statsController.topReaders);
+router.get('/book/:bookId', statsController.bookStats);
 
 export default router;

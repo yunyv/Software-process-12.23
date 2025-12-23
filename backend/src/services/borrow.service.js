@@ -227,12 +227,43 @@ export class BorrowService {
   }
 
   // 获取借阅记录列表
-  async getBorrowRecords({ page = 1, pageSize = 10, status, readerId, bookCopyId }) {
+  async getBorrowRecords({
+    page = 1,
+    pageSize = 10,
+    status,
+    readerId,
+    bookCopyId,
+    readerCardOrName,
+    bookTitle,
+    bookCopyBarcode,
+  }) {
     const where = {};
 
     if (status) where.status = status;
     if (readerId) where.readerId = readerId;
     if (bookCopyId) where.bookCopyId = bookCopyId;
+
+    // 按读者卡号或姓名搜索
+    if (readerCardOrName) {
+      where.reader = {
+        OR: [
+          { cardNumber: { contains: readerCardOrName } },
+          { name: { contains: readerCardOrName } },
+        ],
+      };
+    }
+
+    // 按图书名称搜索
+    if (bookTitle) {
+      where.bookCopy = {
+        book: { title: { contains: bookTitle } },
+      };
+    }
+
+    // 按图书条码搜索
+    if (bookCopyBarcode) {
+      where.bookCopy = { ...where.bookCopy, barcode: { contains: bookCopyBarcode } };
+    }
 
     const [total, records] = await Promise.all([
       prisma.borrowRecord.count({ where }),

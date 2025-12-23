@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Card, Table, Tag, Typography, Space, Button, Spin, message, Tabs } from 'antd';
-import { ReloadOutlined } from '@ant-design/icons';
+import { Card, Table, Tag, Typography, Space, Button, Spin, message, Tabs, Modal, Divider } from 'antd';
+import { ReloadOutlined, DollarOutlined } from '@ant-design/icons';
 import { borrowsApi } from '../../api/borrows';
 import { useAuth } from '../../contexts/AuthContext';
 import dayjs from 'dayjs';
@@ -11,6 +11,8 @@ export default function MyBorrowings() {
   const { user } = useAuth();
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [payModalVisible, setPayModalVisible] = useState(false);
+  const [payingRecord, setPayingRecord] = useState(null);
 
   const fetchRecords = async () => {
     setLoading(true);
@@ -35,6 +37,24 @@ export default function MyBorrowings() {
       fetchRecords();
     } catch (error) {
       message.error(error.response?.data?.message || '续借失败');
+    }
+  };
+
+  const handlePayFine = (record) => {
+    setPayingRecord(record);
+    setPayModalVisible(true);
+  };
+
+  const confirmPayFine = async () => {
+    if (!payingRecord) return;
+    try {
+      await borrowsApi.payFine(payingRecord.id);
+      message.success('罚款缴纳成功');
+      setPayModalVisible(false);
+      setPayingRecord(null);
+      fetchRecords();
+    } catch (error) {
+      message.error(error.response?.data?.message || '罚款缴纳失败');
     }
   };
 
@@ -112,19 +132,34 @@ export default function MyBorrowings() {
     {
       title: '操作',
       key: 'action',
-      width: 80,
+      width: 120,
       render: (_, record) => {
         const canRenew = record.status === 'BORROWED' &&
           record.renewCount < (user.category?.maxRenewTimes || 0);
+        const hasUnpaidFine = record.fineAmount > 0 && !record.finePaid;
+
         return (
-          <Button
-            type="link"
-            size="small"
-            disabled={!canRenew}
-            onClick={() => handleRenew(record)}
-          >
-            续借
-          </Button>
+          <Space split={<Divider type="vertical" />}>
+            <Button
+              type="link"
+              size="small"
+              disabled={!canRenew}
+              onClick={() => handleRenew(record)}
+            >
+              续借
+            </Button>
+            {hasUnpaidFine && (
+              <Button
+                type="link"
+                size="small"
+                danger
+                icon={<DollarOutlined />}
+                onClick={() => handlePayFine(record)}
+              >
+                缴费 ¥{record.fineAmount.toFixed(2)}
+              </Button>
+            )}
+          </Space>
         );
       },
     },
@@ -183,6 +218,29 @@ export default function MyBorrowings() {
       <Card>
         <Tabs items={tabItems} />
       </Card>
+
+      {/* 缴费确认弹窗 */}
+      <Modal
+        title="缴纳罚款"
+        open={payModalVisible}
+        onCancel={() => {
+          setPayModalVisible(false);
+          setPayingRecord(null);
+        }}
+        onOk={confirmPayFine}
+        okText="确认缴纳"
+        cancelText="取消"
+      >
+        {payingRecord && (
+          <div>
+            <p>您确定要缴纳以下罚款吗？</p>
+            <Card size="small" style={{ background: '#f5f5f5' }}>
+              <p><strong>图书：</strong>{payingRecord.bookCopy?.book?.title}</p>
+              <p><strong>罚款金额：</strong>¥{payingRecord.fineAmount.toFixed(2)}</p>
+            </Card>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }
