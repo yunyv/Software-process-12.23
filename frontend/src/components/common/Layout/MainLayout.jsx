@@ -11,6 +11,7 @@ import {
   SwapOutlined,
   BarChartOutlined,
   FileSearchOutlined,
+  RollbackOutlined,
 } from '@ant-design/icons';
 import { useNavigate, useLocation, Outlet } from 'react-router-dom';
 import { useAuth } from '../../../contexts/AuthContext';
@@ -30,6 +31,7 @@ const readerMenuItems = [
   { key: '/reader/dashboard', icon: <DashboardOutlined />, label: '我的仪表盘' },
   { key: '/reader/catalog', icon: <FileSearchOutlined />, label: '图书检索' },
   { key: '/reader/borrowings', icon: <BookOutlined />, label: '我的借阅' },
+  { key: '/reader/return', icon: <RollbackOutlined />, label: '归还图书' },
 ];
 
 export default function MainLayout() {

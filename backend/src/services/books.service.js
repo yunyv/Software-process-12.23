@@ -140,6 +140,23 @@ export class BooksService {
     });
   }
 
+  // 根据条形码获取图书副本
+  async getBookCopyByBarcode(barcode) {
+    const bookCopy = await prisma.bookCopy.findUnique({
+      where: { barcode },
+      include: {
+        book: true,
+        location: true,
+      },
+    });
+
+    if (!bookCopy) {
+      throw new AppError('图书副本不存在', 404);
+    }
+
+    return bookCopy;
+  }
+
   // 获取所有分类
   async getCategories() {
     const books = await prisma.book.findMany({

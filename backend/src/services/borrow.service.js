@@ -159,13 +159,11 @@ export class BorrowService {
     const now = new Date();
     const dueDate = new Date(activeRecord.dueDate);
     let fineAmount = 0;
-    let status = 'RETURNED';
 
     // 计算超期罚款
     if (now > dueDate) {
       const daysOverdue = calculateDaysOverdue(dueDate);
       fineAmount = daysOverdue * activeRecord.reader.category.finePerDay;
-      status = fineAmount > 0 ? 'OVERDUE' : 'RETURNED';
     }
 
     const result = await prisma.$transaction([
@@ -174,7 +172,7 @@ export class BorrowService {
         data: {
           returnDate: now,
           actualReturnDate: now,
-          status,
+          status: 'RETURNED',
           fineAmount,
         },
       }),
@@ -274,6 +272,13 @@ export class BorrowService {
         },
       },
       orderBy: { dueDate: 'asc' },
+    });
+  }
+
+  // 根据ID获取借阅记录
+  async getBorrowRecordById(id) {
+    return prisma.borrowRecord.findUnique({
+      where: { id },
     });
   }
 

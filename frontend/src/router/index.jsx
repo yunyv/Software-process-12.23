@@ -14,6 +14,7 @@ const Statistics = lazy(() => import('../pages/admin/Statistics'));
 const ReaderDashboard = lazy(() => import('../pages/reader/Dashboard'));
 const BookCatalog = lazy(() => import('../pages/reader/BookCatalog'));
 const MyBorrowings = lazy(() => import('../pages/reader/MyBorrowings'));
+const ReturnBook = lazy(() => import('../pages/reader/ReturnBook'));
 
 const Loading = () => (
   <div className="loading-container">
@@ -74,6 +75,7 @@ function Router() {
               <Route path="dashboard" element={<ReaderDashboard />} />
               <Route path="catalog" element={<BookCatalog />} />
               <Route path="borrowings" element={<MyBorrowings />} />
+              <Route path="return" element={<ReturnBook />} />
             </Route>
 
             {/* 404 */}

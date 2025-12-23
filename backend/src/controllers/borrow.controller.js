@@ -1,4 +1,5 @@
 import { borrowService } from '../services/borrow.service.js';
+import { booksService } from '../services/books.service.js';
 import { AuthMiddleware } from '../middleware/auth.middleware.js';
 
 export const borrowController = {
@@ -31,8 +32,21 @@ export const borrowController = {
   // 还书
   async return(req, res, next) {
     try {
-      const { bookCopyId } = req.body;
-      const result = await borrowService.returnBook(bookCopyId);
+      const { bookCopyId, bookCopyBarcode } = req.body;
+
+      let actualBookCopyId = bookCopyId;
+
+      // 如果提供了条形码，先查询副本ID
+      if (bookCopyBarcode) {
+        const bookCopy = await booksService.getBookCopyByBarcode(bookCopyBarcode);
+        actualBookCopyId = bookCopy.id;
+      }
+
+      if (!actualBookCopyId) {
+        return res.status(400).json({ success: false, message: '请提供图书副本ID或条形码' });
+      }
+
+      const result = await borrowService.returnBook(actualBookCopyId);
       res.json({ success: true, data: result });
     } catch (error) {
       next(error);
@@ -100,6 +114,20 @@ export const borrowController = {
   async payFine(req, res, next) {
     try {
       const { id } = req.params;
+      const userId = req.user.id;
+      const userRole = req.user.role;
+
+      // 如果是读者，只能缴纳自己的罚款
+      if (userRole === 'READER') {
+        const record = await borrowService.getBorrowRecordById(id);
+        if (!record) {
+          return res.status(404).json({ success: false, message: '借阅记录不存在' });
+        }
+        if (record.readerId !== userId) {
+          return res.status(403).json({ success: false, message: '无权缴纳他人罚款' });
+        }
+      }
+
       await borrowService.payFine(id);
       res.json({ success: true, message: '罚款已缴纳' });
     } catch (error) {

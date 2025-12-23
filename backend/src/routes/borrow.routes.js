@@ -20,7 +20,7 @@ router.get('/my', AuthMiddleware.authorize('READER'), borrowController.getMyBorr
 router.get('/overdue', AuthMiddleware.authorize('ADMIN'), borrowController.getOverdue);
 
 // 缴纳罚款
-router.post('/:id/pay-fine', AuthMiddleware.authorize('ADMIN'), borrowController.payFine);
+router.post('/:id/pay-fine', AuthMiddleware.authorize('ADMIN', 'READER'), borrowController.payFine);
 
 // 核心借阅事务
 router.post('/borrow', AuthMiddleware.authorize('ADMIN', 'READER'), borrowController.borrow);
