@@ -40,7 +40,10 @@ export default function BookManagement() {
 
   const handleEdit = (record) => {
     setEditingBook(record);
-    form.setFieldsValue(record);
+    form.setFieldsValue({
+      ...record,
+      copyCount: record.copies?.length || 0,
+    });
     setModalVisible(true);
   };
 
@@ -164,6 +167,9 @@ export default function BookManagement() {
           </Form.Item>
           <Form.Item name="description" label="描述">
             <TextArea rows={3} placeholder="图书简介" />
+          </Form.Item>
+          <Form.Item name="copyCount" label="副本数" initialValue={1}>
+            <InputNumber min={1} max={99} style={{ width: '100%' }} placeholder="请输入副本数量" />
           </Form.Item>
           <Form.Item style={{ marginBottom: 0, textAlign: 'right' }}>
             <Space>

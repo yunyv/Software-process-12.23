@@ -58,19 +58,91 @@ export class BooksService {
 
   // 创建图书
   async createBook(data) {
-    return prisma.book.create({ data });
+    const { copyCount = 1, ...bookData } = data;
+
+    return prisma.$transaction(async (tx) => {
+      // 创建图书
+      const book = await tx.book.create({ data: bookData });
+
+      // 自动生成副本（如果 copyCount > 0）
+      if (copyCount > 0) {
+        const copies = [];
+        for (let i = 1; i <= copyCount; i++) {
+          // 自动生成条码：ISBN + 序号（纯数字），如 9787111111111001
+          const barcode = `${book.isbn}${String(i).padStart(3, '0')}`;
+          copies.push({
+            bookId: book.id,
+            barcode,
+            status: 'AVAILABLE',
+          });
+        }
+        await tx.bookCopy.createMany({ data: copies });
+      }
+
+      return book;
+    });
   }
 
   // 更新图书
   async updateBook(id, data) {
-    const book = await prisma.book.findUnique({ where: { id } });
-    if (!book) {
-      throw new AppError('图书不存在', 404);
-    }
+    const { copyCount, ...bookData } = data;
 
-    return prisma.book.update({
-      where: { id },
-      data,
+    return prisma.$transaction(async (tx) => {
+      // 检查图书是否存在
+      const book = await tx.book.findUnique({ where: { id } });
+      if (!book) {
+        throw new AppError('图书不存在', 404);
+      }
+
+      // 更新图书基本信息
+      const updatedBook = await tx.book.update({
+        where: { id },
+        data: bookData,
+      });
+
+      // 如果有 copyCount，处理副本增减
+      if (copyCount !== undefined) {
+        const currentCopies = await tx.bookCopy.findMany({
+          where: { bookId: id },
+          orderBy: { barcode: 'asc' },
+        });
+
+        const currentCount = currentCopies.length;
+
+        if (copyCount > currentCount) {
+          // 需要添加副本
+          const toAdd = copyCount - currentCount;
+          const startNum = currentCount + 1;
+          const copies = [];
+          for (let i = 0; i < toAdd; i++) {
+            const num = startNum + i;
+            const barcode = `${updatedBook.isbn}${String(num).padStart(3, '0')}`;
+            copies.push({
+              bookId: id,
+              barcode,
+              status: 'AVAILABLE',
+            });
+          }
+          await tx.bookCopy.createMany({ data: copies });
+        } else if (copyCount < currentCount) {
+          // 需要删除副本（只删除 AVAILABLE 状态的，保护借出副本）
+          const toDelete = currentCount - copyCount;
+          const availableCopies = currentCopies.filter(c => c.status === 'AVAILABLE');
+
+          if (availableCopies.length < toDelete) {
+            throw new AppError(`无法减少到 ${copyCount} 本，该图书有 ${currentCopies.length - availableCopies.length} 本副本正在借出`, 400);
+          }
+
+          const deleteIds = availableCopies.slice(0, toDelete).map(c => c.id);
+          if (deleteIds.length > 0) {
+            await tx.bookCopy.deleteMany({
+              where: { id: { in: deleteIds } },
+            });
+          }
+        }
+      }
+
+      return updatedBook;
     });
   }
 
