@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Table, Button, Modal, Form, Input, Select, message, Space, Popconfirm, Card, Tag, Typography, Row, Col,
+  Table, Button, Modal, Form, Input, Select, message, Space, Popconfirm, Card, Tag, Typography, Row, Col, Upload,
 } from 'antd';
-import { PlusOutlined, EditOutlined, DeleteOutlined, SearchOutlined, ReloadOutlined } from '@ant-design/icons';
+import { PlusOutlined, EditOutlined, DeleteOutlined, SearchOutlined, ReloadOutlined, ImportOutlined } from '@ant-design/icons';
 import { readersApi } from '../../api/readers';
 
 const { Option } = Select;
@@ -13,6 +13,9 @@ export default function ReaderManagement() {
   const [loading, setLoading] = useState(true);
   const [modalVisible, setModalVisible] = useState(false);
   const [editingReader, setEditingReader] = useState(null);
+  const [importModalVisible, setImportModalVisible] = useState(false);
+  const [importFile, setImportFile] = useState(null);
+  const [importLoading, setImportLoading] = useState(false);
   const [searchType, setSearchType] = useState('name');
   const [searchText, setSearchText] = useState('');
   const [form] = Form.useForm();
@@ -90,6 +93,60 @@ export default function ReaderManagement() {
     }
   };
 
+  const handleImport = () => {
+    setImportModalVisible(true);
+  };
+
+  const handleImportFileChange = (info) => {
+    const file = info.fileList[0]?.originFileObj;
+    setImportFile(file);
+  };
+
+  const handleImportSubmit = async () => {
+    if (!importFile) {
+      message.warning('请选择 Excel 文件');
+      return;
+    }
+
+    setImportLoading(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', importFile);
+      const res = await readersApi.importExcel(formData);
+      const { success, failed, total, errors } = res.data.data;
+      setImportModalVisible(false);
+      setImportFile(null);
+
+      if (failed > 0) {
+        Modal.info({
+          title: '导入完成',
+          content: (
+            <div>
+              <p>共 {total} 条数据，成功导入 {success} 条，失败 {failed} 条</p>
+              {errors.length > 0 && (
+                <div style={{ maxHeight: 200, overflow: 'auto', marginTop: 10 }}>
+                  <p style={{ fontWeight: 'bold' }}>失败详情：</p>
+                  {errors.map((e, i) => (
+                    <p key={i} style={{ fontSize: 12, color: '#666' }}>
+                      第{e.row}行 - {e.cardNumber}：{e.reason}
+                    </p>
+                  ))}
+                </div>
+              )}
+            </div>
+          ),
+        });
+      } else {
+        message.success(`成功导入 ${success} 条读者信息`);
+      }
+      fetchData();
+    } catch (error) {
+      message.error(error.response?.data?.message || '导入失败');
+    } finally {
+      setImportLoading(false);
+    }
+  };
+
   const columns = [
     { title: '卡号', dataIndex: 'cardNumber', key: 'cardNumber', width: 120 },
     { title: '姓名', dataIndex: 'name', key: 'name', width: 100 },
@@ -139,9 +196,14 @@ export default function ReaderManagement() {
             <h2 style={{ margin: 0 }}>读者管理</h2>
             <Text type="secondary">管理读者借阅卡信息</Text>
           </div>
-          <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>
-            添加读者
-          </Button>
+          <Space>
+            <Button icon={<ImportOutlined />} onClick={handleImport}>
+              导入 Excel
+            </Button>
+            <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>
+              添加读者
+            </Button>
+          </Space>
         </div>
       </div>
 
@@ -245,6 +307,54 @@ export default function ReaderManagement() {
             </Space>
           </Form.Item>
         </Form>
+      </Modal>
+
+      <Modal
+        title="导入读者 Excel"
+        open={importModalVisible}
+        onCancel={() => {
+          setImportModalVisible(false);
+          setImportFile(null);
+        }}
+        footer={null}
+      >
+        <div style={{ marginBottom: 16 }}>
+          <Text type="secondary">
+            Excel 表格应包含以下列：借阅卡号、姓名、邮箱、读者类别、电话、身份证号
+          </Text>
+        </div>
+        <Upload
+          accept=".xlsx,.xls"
+          maxCount={1}
+          beforeUpload={() => false}
+          onChange={handleImportFileChange}
+          fileList={importFile ? [{ name: importFile.name }] : []}
+        >
+          <Button icon={<ImportOutlined />}>选择 Excel 文件</Button>
+        </Upload>
+        {importFile && (
+          <Text style={{ display: 'block', marginTop: 8 }}>
+            已选择: {importFile.name}
+          </Text>
+        )}
+        <div style={{ marginTop: 24, textAlign: 'right' }}>
+          <Space>
+            <Button onClick={() => {
+              setImportModalVisible(false);
+              setImportFile(null);
+            }}>
+              取消
+            </Button>
+            <Button
+              type="primary"
+              loading={importLoading}
+              onClick={handleImportSubmit}
+              disabled={!importFile}
+            >
+              开始导入
+            </Button>
+          </Space>
+        </div>
       </Modal>
     </div>
   );

@@ -128,6 +128,6 @@ model BorrowRecord {
   updatedAt        DateTime @updatedAt
 
   // 关联关系
-  reader    Reader    @relation(fields: [readerId], references: [id])
+  reader    Reader    @relation(fields: [readerId], references: [id], onDelete: Cascade)
   bookCopy  BookCopy  @relation(fields: [bookCopyId], references: [id])
 }

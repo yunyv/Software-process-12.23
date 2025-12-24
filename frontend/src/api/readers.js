@@ -21,6 +21,10 @@ export const readersApi = {
   updateCategory: (id, data) => api.put(`/readers/categories/${id}`, data),
   // 删除类别
   deleteCategory: (id) => api.delete(`/readers/categories/${id}`),
+  // 导入 Excel
+  importExcel: (formData) => api.post('/readers/import', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  }),
 };
 
 export default readersApi;

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { readersController } from '../controllers/readers.controller.js';
 import { AuthMiddleware } from '../middleware/auth.middleware.js';
+import upload from '../middleware/upload.middleware.js';
 
 const router = Router();
 
@@ -9,6 +10,9 @@ router.get('/categories', readersController.getCategories);
 
 // 需要认证的路由
 router.use(AuthMiddleware.authenticate);
+
+// 导入 Excel（管理员）
+router.post('/import', AuthMiddleware.authorize('ADMIN'), upload.single('file'), readersController.importExcel);
 
 // 读者CRUD（管理员）
 router.get('/', AuthMiddleware.authorize('ADMIN'), readersController.list);

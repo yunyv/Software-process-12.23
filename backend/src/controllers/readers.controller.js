@@ -107,4 +107,18 @@ export const readersController = {
       next(error);
     }
   },
+
+  // 导入 Excel
+  async importExcel(req, res, next) {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ success: false, message: '请上传 Excel 文件' });
+      }
+
+      const results = await readersService.importFromExcel(req.file.path);
+      res.json({ success: true, data: results });
+    } catch (error) {
+      next(error);
+    }
+  },
 };
